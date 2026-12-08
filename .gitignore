@@ -1,0 +1,11 @@
+node_modules/
+.env
+backend/
+frontend/.env
+dist/
+frontend/dist/
+*.log
+.DS_Store
+.ulpi/design
+command.md
+plan.md
