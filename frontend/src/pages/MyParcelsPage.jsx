@@ -23,6 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/AlertDialog';
+import { cn } from '@/lib/utils';
 
 export function MyParcelsPage() {
   const { token, logout } = useAuth();
@@ -34,6 +35,7 @@ export function MyParcelsPage() {
 
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
 
   const [pendingCancelParcel, setPendingCancelParcel] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
@@ -115,7 +117,7 @@ export function MyParcelsPage() {
     }
   }
 
-  // Derived counts and filtered list during render — zero extra API calls
+  // Derived counts, filter, and sort during render — zero extra API calls
   const statusCounts = parcels.reduce(
     (acc, parcel) => {
       acc.all += 1;
@@ -135,14 +137,28 @@ export function MyParcelsPage() {
   );
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredParcels = parcels.filter((parcel) => {
-    const matchesStatus = statusFilter === 'all' || parcel.status === statusFilter;
-    if (!matchesStatus) return false;
-    if (!normalizedQuery) return true;
-    const trackingMatch = parcel.trackingId?.toLowerCase().includes(normalizedQuery);
-    const cityMatch = parcel.destinationCity?.toLowerCase().includes(normalizedQuery);
-    return Boolean(trackingMatch || cityMatch);
-  });
+  const filteredParcels = parcels
+    .filter((parcel) => {
+      const matchesStatus = statusFilter === 'all' || parcel.status === statusFilter;
+      if (!matchesStatus) return false;
+      if (!normalizedQuery) return true;
+      const trackingMatch = parcel.trackingId?.toLowerCase().includes(normalizedQuery);
+      const cityMatch = parcel.destinationCity?.toLowerCase().includes(normalizedQuery);
+      return Boolean(trackingMatch || cityMatch);
+    })
+    .slice()
+    .sort((a, b) => {
+      if (sortBy === 'charge-desc') return (b.charge || 0) - (a.charge || 0);
+      if (sortBy === 'weight-desc') return (b.weightKg || 0) - (a.weightKg || 0);
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    });
+
+  const summaryButtons = [
+    { key: 'all', label: 'Total shipments', count: statusCounts.all },
+    { key: 'booked', label: 'Booked', count: statusCounts.booked },
+    { key: 'in-transit', label: 'In transit', count: statusCounts['in-transit'] },
+    { key: 'delivered', label: 'Delivered', count: statusCounts.delivered },
+  ];
 
   return (
     <div className="sp-route-enter mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
@@ -156,13 +172,56 @@ export function MyParcelsPage() {
           </p>
         </div>
 
-        <Button asChild>
-          <Link to="/book" className="no-underline">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Book Parcel</span>
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" onClick={loadParcels} disabled={loading}>
+            <RefreshCw
+              className={cn('h-4 w-4', loading && 'animate-spin')}
+              aria-hidden="true"
+            />
+            <span>Refresh</span>
+          </Button>
+          <Button asChild>
+            <Link to="/book" className="no-underline">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Book Parcel</span>
+            </Link>
+          </Button>
+        </div>
       </div>
+
+      {/* Interactive Summary KPI Strip */}
+      {!loading && !error && parcels.length > 0 && (
+        <div
+          aria-label="Parcel status summary"
+          className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4"
+        >
+          {summaryButtons.map((item) => {
+            const active = statusFilter === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setStaggerInitial(false);
+                  setStatusFilter(item.key);
+                }}
+                className={cn(
+                  'sp-btn sp-kpi-card flex flex-col items-start rounded-[10px] border px-4 py-3 text-left cursor-pointer',
+                  active
+                    ? 'border-[#B44725] bg-[#F7E5DF]/40'
+                    : 'border-[#D8E0DB] bg-white hover:border-[#849089]'
+                )}
+              >
+                <span className="text-xs font-medium text-[#58645E]">{item.label}</span>
+                <span className="sp-tabular mt-1 font-mono text-2xl font-bold text-[#1F2925]">
+                  {item.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {actionMessage && (
         <div
@@ -170,8 +229,8 @@ export function MyParcelsPage() {
           aria-live="polite"
           className={
             actionMessage.type === 'error'
-              ? 'mt-5 flex items-start gap-2.5 rounded-[8px] border border-[#D9A7A2] bg-[#FCE9E6] p-3 text-sm text-[#A0322A]'
-              : 'mt-5 rounded-[8px] border border-[#BADAC7] bg-[#E4F2EA] p-3 text-sm text-[#1F6245]'
+              ? 'sp-banner-enter mt-5 flex items-start gap-2.5 rounded-[8px] border border-[#D9A7A2] bg-[#FCE9E6] p-3 text-sm text-[#A0322A]'
+              : 'sp-banner-enter mt-5 rounded-[8px] border border-[#BADAC7] bg-[#E4F2EA] p-3 text-sm text-[#1F6245]'
           }
         >
           {actionMessage.type === 'error' && (
@@ -181,13 +240,13 @@ export function MyParcelsPage() {
         </div>
       )}
 
-      {/* Search & Status Filter Landmark */}
+      {/* Search, Status Filter & Sort Landmark */}
       <search
         aria-label="Filter your parcels"
-        className="mt-6 rounded-[12px] border border-[#D8E0DB] bg-white p-4 sm:p-5"
+        className="sp-surface-card mt-5 rounded-[12px] border border-[#D8E0DB] bg-white p-4 sm:p-5"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-end">
-          <div className="sm:col-span-7">
+          <div className="sm:col-span-5">
             <label
               htmlFor="parcel-search"
               className="block text-xs font-medium text-[#58645E]"
@@ -213,7 +272,7 @@ export function MyParcelsPage() {
             </div>
           </div>
 
-          <div className="sm:col-span-5">
+          <div className="sm:col-span-4">
             <label
               htmlFor="status-filter-trigger"
               className="block text-xs font-medium text-[#58645E]"
@@ -247,30 +306,91 @@ export function MyParcelsPage() {
               </Select>
             </div>
           </div>
+
+          <div className="sm:col-span-3">
+            <label
+              htmlFor="parcel-sort-trigger"
+              className="block text-xs font-medium text-[#58645E]"
+            >
+              Sort order
+            </label>
+            <div className="mt-1.5">
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger id="parcel-sort-trigger">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Newest first</SelectItem>
+                  <SelectItem value="charge-desc">Highest charge</SelectItem>
+                  <SelectItem value="weight-desc">Heaviest weight</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick status filter chips */}
+        <div
+          role="group"
+          aria-label="Quick status filters"
+          className="mt-3 flex flex-wrap gap-1.5 border-t border-[#E7ECE9] pt-3"
+        >
+          {STATUS_FILTER_OPTIONS.map((option) => {
+            const label =
+              option === 'all' ? 'All' : STATUS_META[option]?.label || option;
+            const active = statusFilter === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setStaggerInitial(false);
+                  setStatusFilter(option);
+                }}
+                className={cn(
+                  'sp-btn inline-flex min-h-[32px] items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-medium cursor-pointer',
+                  active
+                    ? 'border-[#1F2925] bg-[#1F2925] text-white'
+                    : 'border-[#D8E0DB] bg-[#F2F5F3] text-[#58645E] hover:border-[#849089] hover:text-[#1F2925]'
+                )}
+              >
+                <span>{label}</span>
+                <span
+                  className={cn(
+                    'font-mono text-[11px]',
+                    active ? 'text-white/80' : 'text-[#69756F]'
+                  )}
+                >
+                  {statusCounts[option] || 0}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </search>
 
       {/* Content states */}
       <section aria-label="Parcel list" className="mt-5">
         {loading ? (
-          <div className="overflow-hidden rounded-[12px] border border-[#D8E0DB] bg-white">
+          <div className="sp-surface-card overflow-hidden rounded-[12px] border border-[#D8E0DB] bg-white">
             <p role="status" aria-live="polite" className="sr-only">
               Loading your parcels.
             </p>
             {[0, 1, 2].map((skeleton) => (
               <div
                 key={skeleton}
-                className="animate-pulse border-b border-[#D8E0DB] px-4 py-5 last:border-b-0 sm:px-6"
+                className="border-b border-[#D8E0DB] px-4 py-5 last:border-b-0 sm:px-6"
               >
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="h-4 w-32 rounded-[4px] bg-[#E7ECE9]" />
-                  <div className="h-5 w-20 rounded-[4px] bg-[#E7ECE9]" />
+                  <div className="sp-shimmer h-4 w-32 rounded-[4px]" />
+                  <div className="sp-shimmer h-5 w-20 rounded-[4px]" />
                 </div>
-                <div className="mt-3 h-5 w-56 rounded-[4px] bg-[#E7ECE9]" />
+                <div className="sp-shimmer mt-3 h-5 w-56 rounded-[4px]" />
                 <div className="mt-4 flex gap-6">
-                  <div className="h-4 w-16 rounded-[4px] bg-[#E7ECE9]" />
-                  <div className="h-4 w-20 rounded-[4px] bg-[#E7ECE9]" />
-                  <div className="h-4 w-16 rounded-[4px] bg-[#E7ECE9]" />
+                  <div className="sp-shimmer h-4 w-16 rounded-[4px]" />
+                  <div className="sp-shimmer h-4 w-20 rounded-[4px]" />
+                  <div className="sp-shimmer h-4 w-16 rounded-[4px]" />
                 </div>
               </div>
             ))}
@@ -336,7 +456,7 @@ export function MyParcelsPage() {
             </div>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-[12px] border border-[#D8E0DB] bg-white">
+          <div className="sp-surface-card overflow-hidden rounded-[12px] border border-[#D8E0DB] bg-white">
             <ul className={staggerInitial ? 'sp-stagger-list m-0 list-none p-0' : 'm-0 list-none p-0'}>
               {filteredParcels.map((parcel) => (
                 <li key={parcel._id} className={staggerInitial ? 'sp-stagger-item' : undefined}>
@@ -349,6 +469,7 @@ export function MyParcelsPage() {
                     charge={parcel.charge}
                     originHub={parcel.originHubId}
                     createdAt={parcel.createdAt}
+                    updatedAt={parcel.updatedAt}
                     isCancelling={cancellingId === parcel._id}
                     onCancel={handleRequestCancel}
                   />

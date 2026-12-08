@@ -27,6 +27,10 @@
 }
 
 @layer base {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
   html {
     background-color: #F2F5F3;
     color: #1F2925;
@@ -39,6 +43,8 @@
     margin: 0;
     min-height: 100vh;
     background-color: #F2F5F3;
+    background-image: radial-gradient(rgba(31, 41, 37, 0.06) 1px, transparent 1px);
+    background-size: 20px 20px;
     color: #1F2925;
     overflow-x: clip;
   }
@@ -86,6 +92,151 @@
 
 .sp-tabular {
   font-variant-numeric: tabular-nums;
+}
+
+.sp-surface-card {
+  box-shadow: 0 1px 2px rgba(31, 41, 37, 0.04), 0 6px 20px -12px rgba(31, 41, 37, 0.08);
+}
+
+/* Semantic <progress> ring spinner following modern-web-guidance */
+@property --arc-start {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --arc-end {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --progress-dash-animation {
+  syntax: "*";
+  inherits: false;
+  initial-value: , sp-progress-dash 2.6s ease-in-out infinite;
+}
+
+progress.sp-spinner:indeterminate::-webkit-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.sp-spinner:indeterminate::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+
+progress.sp-spinner:indeterminate::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.sp-spinner:indeterminate {
+  --_from: calc(90deg + var(--arc-start, 0deg));
+  --_to: calc(90deg + var(--arc-end, 158deg));
+  --size: 52px;
+  --thickness: 3px;
+  --spinner-color: #B44725;
+  --track-color: #D8E0DB;
+  --spinner-duration: 1.3s;
+  --_used-spinner-duration: var(--spinner-duration);
+
+  position: relative;
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 9999px;
+  appearance: none;
+  background: conic-gradient(
+      from var(--_from),
+      var(--spinner-color) calc(var(--_to) - var(--_from)),
+      transparent 0
+    )
+    var(--track-color);
+
+  @supports (background-clip: border-area) {
+    background-clip: border-area;
+    border: var(--thickness) solid transparent;
+    background-origin: border-box;
+  }
+
+  @supports not (background-clip: border-area) {
+    --clip-boundary: calc(100% - var(--thickness));
+    mask-image: radial-gradient(
+      farthest-side,
+      transparent var(--clip-boundary),
+      black var(--clip-boundary)
+    );
+    border: 0;
+  }
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    --spinner-color: CanvasText;
+    --track-color: Canvas;
+  }
+
+  animation:
+    sp-progress-spin var(--_used-spinner-duration) linear infinite
+    var(--progress-dash-animation, );
+}
+
+@keyframes sp-progress-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes sp-progress-dash {
+  from {
+    --arc-start: 0deg;
+    --arc-end: 8deg;
+  }
+  50% {
+    --arc-start: 100deg;
+    --arc-end: 356deg;
+  }
+  to {
+    --arc-start: 360deg;
+    --arc-end: 368deg;
+  }
+}
+
+/* Shimmer skeleton effect */
+.sp-shimmer {
+  background-color: #E7ECE9;
+}
+
+@keyframes sp-shimmer-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes sp-image-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sp-banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Dialog overlay & panel keyframes */
@@ -160,9 +311,56 @@
   }
 }
 
+@keyframes sp-estimate-tick {
+  0% {
+    opacity: 0.55;
+    transform: translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sp-beacon-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.sp-details-drawer {
+  block-size: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.sp-details-drawer[data-open="true"] {
+  block-size: auto;
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .sp-route-enter {
     animation: sp-route-reveal 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .sp-estimate-tick {
+    animation: sp-estimate-tick 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .sp-beacon-ring {
+    animation: sp-beacon-pulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+  .sp-details-drawer {
+    transition:
+      block-size 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   @supports (animation-delay: calc(sibling-index() * 0.1s)) {
@@ -203,6 +401,38 @@
 
   .sp-btn:active:not(:disabled) {
     transform: translateY(1px);
+  }
+
+  .sp-kpi-card {
+    transition:
+      transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .sp-kpi-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px -6px rgba(31, 41, 37, 0.14);
+  }
+
+  .sp-shimmer {
+    background-image: linear-gradient(
+      90deg,
+      #E7ECE9 0%,
+      #F2F5F3 45%,
+      #E7ECE9 90%
+    );
+    background-size: 220% 100%;
+    animation: sp-shimmer-sweep 1.6s ease-in-out infinite;
+  }
+
+  .sp-image-reveal {
+    animation: sp-image-reveal 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .sp-banner-enter {
+    animation: sp-banner-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .sp-nav-link {
@@ -247,7 +477,21 @@
   .sp-route-enter {
     animation: sp-opacity-reveal 140ms ease-out both;
   }
-  .sp-stagger-list > .sp-stagger-item {
+  .sp-stagger-list > .sp-stagger-item,
+  .sp-estimate-tick,
+  .sp-beacon-ring,
+  .sp-shimmer,
+  .sp-image-reveal,
+  .sp-banner-enter {
     animation: none;
+  }
+  .sp-details-drawer,
+  .sp-kpi-card {
+    transition: none;
+  }
+  progress.sp-spinner:indeterminate {
+    --_used-spinner-duration: 6s;
+    --progress-dash-animation: ;
+    --arc-end: 158deg;
   }
 }

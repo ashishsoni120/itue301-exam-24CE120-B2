@@ -76,6 +76,9 @@ export function BookParcelPage() {
     loadHubs();
   }, [loadHubs]);
 
+  const operationalCount = hubs.filter((h) => h.isOperational).length;
+  const selectedOriginHub = hubs.find((h) => h._id === originHubId);
+
   // Derived estimate during render — never stored in separate state
   const numericWeight = Number(weightKg);
   const estimatedCharge = calculateParcelCharge(weightKg, serviceType);
@@ -176,7 +179,7 @@ export function BookParcelPage() {
   if (bookedParcel) {
     return (
       <div className="sp-route-enter mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
-        <div className="max-w-[620px] rounded-[12px] border border-[#D8E0DB] bg-white p-6 sm:p-8">
+        <div className="sp-surface-card max-w-[620px] rounded-[12px] border border-[#D8E0DB] bg-white p-6 sm:p-8">
           <div className="flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#E4F2EA] text-[#1F6245]">
               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
@@ -278,11 +281,11 @@ export function BookParcelPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* Main booking form */}
-        <section className="rounded-[12px] border border-[#D8E0DB] bg-white p-5 sm:p-6 lg:col-span-7">
+        <section className="sp-surface-card rounded-[12px] border border-[#D8E0DB] bg-white p-5 sm:p-6 lg:col-span-7">
           {submitError && (
             <div
               role="alert"
-              className="mb-5 flex items-start gap-2.5 rounded-[8px] border border-[#D9A7A2] bg-[#FCE9E6] p-3 text-sm text-[#A0322A]"
+              className="sp-banner-enter mb-5 flex items-start gap-2.5 rounded-[8px] border border-[#D9A7A2] bg-[#FCE9E6] p-3 text-sm text-[#A0322A]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{submitError}</span>
@@ -305,12 +308,19 @@ export function BookParcelPage() {
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
             {/* Origin Hub */}
             <div>
-              <label
-                htmlFor="origin-hub-trigger"
-                className="block text-sm font-medium text-[#1F2925]"
-              >
-                Origin hub
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="origin-hub-trigger"
+                  className="block text-sm font-medium text-[#1F2925]"
+                >
+                  Origin hub
+                </label>
+                {!hubsLoading && hubs.length > 0 && (
+                  <span className="rounded-[4px] bg-[#E7ECE9] px-2 py-0.5 font-mono text-[11px] text-[#58645E]">
+                    {operationalCount} of {hubs.length} operational
+                  </span>
+                )}
+              </div>
               <p id="origin-hub-hint" className="mt-0.5 text-xs text-[#69756F]">
                 Only operational hubs can accept new bookings.
               </p>
@@ -474,6 +484,31 @@ export function BookParcelPage() {
                 }
                 className="mt-2 min-h-[44px] w-full rounded-[8px] border border-[#849089] bg-white px-3 py-2 font-mono text-sm text-[#1F2925] sp-tabular"
               />
+              <div className="mt-2.5">
+                <label htmlFor="weight-slider" className="sr-only">
+                  Adjust parcel weight slider
+                </label>
+                <input
+                  id="weight-slider"
+                  type="range"
+                  min="0.1"
+                  max="30"
+                  step="0.1"
+                  value={isWeightValid ? numericWeight : 2}
+                  onChange={(e) => {
+                    setWeightKg(e.target.value);
+                    if (fieldErrors.weightKg) {
+                      setFieldErrors((prev) => ({ ...prev, weightKg: undefined }));
+                    }
+                  }}
+                  className="h-2 w-full cursor-pointer accent-[#B44725]"
+                />
+                <div className="mt-1 flex justify-between font-mono text-[11px] text-[#69756F]">
+                  <span>0.1 kg</span>
+                  <span>15 kg</span>
+                  <span>30 kg</span>
+                </div>
+              </div>
               {touched.weightKg && fieldErrors.weightKg && (
                 <p id="weight-kg-error" className="mt-1 text-xs font-medium text-[#A0322A]">
                   {fieldErrors.weightKg}
@@ -560,7 +595,7 @@ export function BookParcelPage() {
         {/* Sticky itemized estimate receipt panel */}
         <aside
           aria-label="Estimated charge summary"
-          className="rounded-[12px] border border-[#D8E0DB] bg-white p-5 sm:p-6 lg:sticky lg:top-6 lg:col-span-5"
+          className="sp-surface-card rounded-[12px] border border-[#D8E0DB] bg-white p-5 sm:p-6 lg:sticky lg:top-20 lg:col-span-5"
         >
           <p className="font-mono text-xs uppercase tracking-wider text-[#58645E]">
             Rate Breakdown
@@ -568,6 +603,17 @@ export function BookParcelPage() {
           <h2 className="mt-1 text-lg font-semibold text-[#1F2925]">
             Itemized dispatch estimate
           </h2>
+
+          {/* Live Route Preview */}
+          <div className="mt-3 rounded-[8px] border border-[#D8E0DB] bg-[#F2F5F3] px-3 py-2.5 text-xs">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#69756F]">
+              Route Preview
+            </p>
+            <p className="mt-1 font-medium text-[#1F2925]">
+              {selectedOriginHub ? selectedOriginHub.city : 'Select origin'} →{' '}
+              {destinationCity.trim() || 'Destination city'}
+            </p>
+          </div>
 
           <dl className="mt-4 space-y-3 border-t border-[#D8E0DB] pt-4 text-sm">
             <div className="flex items-center justify-between gap-2">
@@ -593,7 +639,10 @@ export function BookParcelPage() {
 
             <div className="flex items-baseline justify-between gap-2 border-t border-[#D8E0DB] pt-4">
               <dt className="text-base font-semibold text-[#1F2925]">Estimated charge</dt>
-              <dd className="sp-tabular font-mono text-2xl font-bold text-[#1F2925]">
+              <dd
+                key={`${estimatedCharge}-${serviceType}`}
+                className="sp-estimate-tick sp-tabular font-mono text-2xl font-bold text-[#1F2925]"
+              >
                 {estimatedCharge !== null ? formatRupees(estimatedCharge) : '₹—'}
               </dd>
             </div>

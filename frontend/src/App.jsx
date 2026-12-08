@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { NavBar } from '@/components/NavBar';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { LoadingScreen } from '@/components/ui/LoadingScreen';
 import { LoginPage } from '@/pages/LoginPage';
 import { BookParcelPage } from '@/pages/BookParcelPage';
 import { MyParcelsPage } from '@/pages/MyParcelsPage';
@@ -17,7 +18,7 @@ export function App() {
           Skip to main content
         </a>
 
-        <div className="flex min-h-screen flex-col bg-[#F2F5F3] text-[#1F2925]">
+        <div className="flex min-h-screen flex-col text-[#1F2925]">
           <NavBar />
 
           <main id="main-content" className="flex-1">
@@ -48,9 +49,11 @@ export function App() {
                   <ProtectedRoute requiredRole="agent">
                     <Suspense
                       fallback={
-                        <div className="mx-auto max-w-[1200px] px-4 py-10 text-sm text-[#58645E] sm:px-6">
-                          Loading agent tools…
-                        </div>
+                        <LoadingScreen
+                          label="Loading agent tools…"
+                          sublabel="Downloading operations console chunk"
+                          compact
+                        />
                       }
                     >
                       <AgentPanel />

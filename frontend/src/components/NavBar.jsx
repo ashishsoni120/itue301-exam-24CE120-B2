@@ -50,7 +50,7 @@ export function NavBar() {
     : '/';
 
   return (
-    <header className="border-b border-[#D8E0DB] bg-white">
+    <header className="sticky top-0 z-40 border-b border-[#D8E0DB] bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <div className="flex items-center gap-6 min-w-0">
           <Link

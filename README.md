@@ -121,8 +121,8 @@ SwiftParcel reaches **Richardson Maturity Model Level 2**: endpoints map cleanly
 
 | Build Mode | Main JS Chunk (`index-*.js`) | Lazy Agent Chunk (`AgentPanel-*.js`) |
 |---|---|---|
-| Before lazy loading | `463.14 kB` (gzip `144.30 kB`) | None (bundled in main JS) |
-| After lazy loading | `455.05 kB` (gzip `143.00 kB`) | `9.58 kB` (gzip `3.19 kB`) |
+| Before lazy loading | `479.56 kB` (gzip `147.97 kB`) | None (bundled in main JS) |
+| After lazy loading | `467.82 kB` (gzip `146.14 kB`) | `12.87 kB` (gzip `4.08 kB`) |
 
 ---
 

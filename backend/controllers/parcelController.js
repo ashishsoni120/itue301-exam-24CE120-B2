@@ -6,6 +6,7 @@ const {
   calculateCharge,
   generateTrackingId,
   isValidNextStatus,
+  canCancelStatus,
 } = require('../utils/parcelRules');
 
 async function bookParcel(req, res, next) {
@@ -110,7 +111,7 @@ async function cancelParcel(req, res, next) {
       });
     }
 
-    if (parcel.status !== 'booked') {
+    if (!canCancelStatus(parcel.status)) {
       return res.status(400).json({
         success: false,
         message: `Cannot cancel parcel in '${parcel.status}' status; only booked parcels can be cancelled`,

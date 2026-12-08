@@ -87,10 +87,13 @@ export async function registerRequest({ name, email, password, phone }) {
 }
 
 export async function fetchHubsRequest({ token, onUnauthorized } = {}) {
+  const startedAt = performance.now();
   const res = await request('/hubs', { token, onUnauthorized });
+  const durationMs = Math.round((performance.now() - startedAt) * 10) / 10;
   return {
     hubs: res.data?.hubs || [],
     cacheHeader: res.headers.xCache || res.data?.cache || null,
+    durationMs,
   };
 }
 

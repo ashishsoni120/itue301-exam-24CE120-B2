@@ -1,5 +1,11 @@
 export const STATUS_FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
 
+export const CANCELLABLE_STATUSES = ['booked'];
+
+export function canCancelParcel(status) {
+  return CANCELLABLE_STATUSES.includes(status);
+}
+
 export const STATUS_FILTER_OPTIONS = [
   'all',
   'booked',

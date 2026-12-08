@@ -1,5 +1,6 @@
 const STATUS_FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
 const ALL_STATUSES = [...STATUS_FLOW, 'cancelled'];
+const CANCELLABLE_STATUSES = ['booked'];
 const SERVICE_TYPES = ['standard', 'express'];
 
 /**
@@ -31,11 +32,20 @@ function isValidNextStatus(currentStatus, nextStatus) {
   return nextIdx === currentIdx + 1;
 }
 
+/**
+ * Parcels can be cancelled before reaching out-for-delivery.
+ */
+function canCancelStatus(status) {
+  return CANCELLABLE_STATUSES.includes(status);
+}
+
 module.exports = {
   STATUS_FLOW,
   ALL_STATUSES,
+  CANCELLABLE_STATUSES,
   SERVICE_TYPES,
   calculateCharge,
   generateTrackingId,
   isValidNextStatus,
+  canCancelStatus,
 };

@@ -481,7 +481,7 @@ describe('SwiftParcel API Integration Tests', () => {
     assert.equal(cancelAgainRes.status, 400);
     assert.equal(cancelAgainRes.body.success, false);
 
-    // 6g. Agent status transitions: skipping & backwards fail (400), step-by-step succeeds, cancel in-transit fails (400)
+    // 6g. Agent status transitions: skipping & backwards fail (400), cancelling in-transit fails (400), step-by-step succeeds
     const skipRes = await request(app)
       .patch(`/api/v1/parcels/${parcel2._id}/status`)
       .set('Authorization', `Bearer ${agentToken}`)
@@ -496,11 +496,17 @@ describe('SwiftParcel API Integration Tests', () => {
     assert.equal(toInTransitRes.status, 200);
     assert.equal(toInTransitRes.body.parcel.status, 'in-transit');
 
-    const cancelInTransitRes = await request(app)
+    const cancelInTransitCustomerRes = await request(app)
       .patch(`/api/v1/parcels/${parcel2._id}/cancel`)
       .set('Authorization', `Bearer ${customerToken}`);
-    assert.equal(cancelInTransitRes.status, 400);
-    assert.equal(cancelInTransitRes.body.success, false);
+    assert.equal(cancelInTransitCustomerRes.status, 400);
+    assert.equal(cancelInTransitCustomerRes.body.success, false);
+
+    const cancelInTransitAgentRes = await request(app)
+      .patch(`/api/v1/parcels/${parcel2._id}/cancel`)
+      .set('Authorization', `Bearer ${agentToken}`);
+    assert.equal(cancelInTransitAgentRes.status, 403);
+    assert.equal(cancelInTransitAgentRes.body.success, false);
 
     const backwardsRes = await request(app)
       .patch(`/api/v1/parcels/${parcel2._id}/status`)
